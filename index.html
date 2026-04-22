@@ -1,0 +1,1847 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StudyQuest — Диагностика уровня</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap');
+
+:root {
+  /* === ПАСТЕЛЬНАЯ ПАЛИТРА === */
+  --primary: #B8C1EC;        /* Лавандово-голубой */
+  --primary-light: #D4C1EC;  /* Светлая лаванда */
+  --secondary: #C7E8C7;      /* Мятно-зелёный */
+  --accent: #FFD6E0;         /* Нежно-розовый */
+  --warning: #FFF4B3;        /* Пастельно-жёлтый */
+  --success: #B8E8B8;        /* Светло-зелёный */
+  --danger: #FFB3B3;         /* Светло-коралловый */
+  
+  /* === ФОН И ТЕКСТ === */
+  --dark: #5A6B8C;           /* Мягкий тёмно-серо-синий */
+  --gray: #8A9BAF;           /* Приглушённый серый */
+  --light: #F8F9FC;          /* Очень светлый фон */
+  --bg: #FDFCFF;             /* Почти белый с лёгким фиолетовым оттенком */
+  --card: #FFFFFF;           /* Белые карточки */
+  --card-hover: #F8F4FF;     /* Лёгкий лавандовый при наведении */
+  --text: #4A5568;           /* Мягкий тёмный текст */
+  --text-muted: #718096;     /* Приглушённый серый текст */
+  
+  /* === ТЕНИ ДЛЯ ПАСТЕЛИ === */
+  --shadow-soft: 0 4px 20px rgba(184, 193, 236, 0.25);
+  --shadow-card: 0 8px 30px rgba(184, 193, 236, 0.15);
+}
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Nunito', sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* === ANIMATED BACKGROUND === */
+        .bg-animation {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            z-index: 0;
+            overflow: hidden;
+            pointer-events: none;
+        }
+
+        .bg-animation .orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            opacity: 0.3;
+            animation: float 20s infinite ease-in-out;
+        }
+
+        .orb:nth-child(1) {
+            width: 400px; height: 400px;
+            background: var(--primary);
+            top: -100px; left: -100px;
+            animation-delay: 0s;
+        }
+
+        .orb:nth-child(2) {
+            width: 300px; height: 300px;
+            background: var(--secondary);
+            bottom: -50px; right: -50px;
+            animation-delay: -7s;
+        }
+
+        .orb:nth-child(3) {
+            width: 250px; height: 250px;
+            background: var(--accent);
+            top: 50%; left: 50%;
+            animation-delay: -14s;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(100px, -50px) scale(1.1); }
+            50% { transform: translate(-50px, 100px) scale(0.9); }
+            75% { transform: translate(80px, 50px) scale(1.05); }
+        }
+
+        /* === CONTAINER === */
+        .container {
+            position: relative;
+            z-index: 1;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        /* === HEADER === */
+        .header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 15px 0;
+            margin-bottom: 10px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.5rem;
+            font-weight: 900;
+        }
+
+        .logo-icon {
+            width: 40px; height: 40px;
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .user-stats {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .stat-badge {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            background: var(--card);
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .stat-badge .icon { font-size: 1rem; }
+
+        .xp-bar-container {
+            width: 100px;
+            height: 6px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 3px;
+            overflow: hidden;
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--accent));
+            border-radius: 3px;
+            transition: width 1s ease;
+        }
+
+        /* === SCREENS === */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+
+        .screen.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(40px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20% { transform: translateX(-8px); }
+            40% { transform: translateX(8px); }
+            60% { transform: translateX(-5px); }
+            80% { transform: translateX(5px); }
+        }
+
+        @keyframes confetti-fall {
+            0% { transform: translateY(-100vh) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(100vh) rotate(720deg); opacity: 0; }
+        }
+
+        /* === HERO SECTION === */
+        .hero {
+            text-align: center;
+            padding: 30px 0 20px;
+        }
+
+        .hero h1 {
+            font-size: 2rem;
+            font-weight: 900;
+            margin-bottom: 10px;
+            background: linear-gradient(135deg, #fff, var(--primary-light));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 500px;
+            margin: 0 auto;
+            line-height: 1.6;
+        }
+
+        /* === SUBJECT GRID === */
+        .section-title {
+            font-size: 1.2rem;
+            font-weight: 800;
+            margin: 25px 0 15px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .subjects-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+            gap: 12px;
+        }
+
+        .subject-card {
+            background: var(--card);
+            border: 2px solid transparent;
+            border-radius: 16px;
+            padding: 20px 15px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .subject-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0;
+            width: 100%; height: 100%;
+            background: linear-gradient(135deg, transparent, rgba(108,92,231,0.1));
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .subject-card:hover {
+            border-color: var(--primary);
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(108,92,231,0.2);
+        }
+
+        .subject-card:hover::before { opacity: 1; }
+
+        .subject-card.selected {
+            border-color: var(--primary);
+            background: rgba(108,92,231,0.15);
+        }
+
+        .subject-card .emoji {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            display: block;
+        }
+
+        .subject-card .name {
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        /* === TOPIC LIST === */
+        .topics-panel {
+            background: var(--card);
+            border-radius: 20px;
+            padding: 25px;
+            margin-top: 20px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+
+        .topic-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 18px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            margin-bottom: 6px;
+        }
+
+        .topic-item:hover {
+            background: rgba(108,92,231,0.1);
+        }
+
+        .topic-item.selected {
+            background: rgba(108,92,231,0.2);
+            border: 1px solid rgba(108,92,231,0.3);
+        }
+
+        .topic-item .topic-info {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .topic-item .topic-icon {
+            width: 38px; height: 38px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .topic-item .topic-name {
+            font-weight: 700;
+            font-size: 0.95rem;
+        }
+
+        .topic-item .topic-difficulty {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .topic-item .topic-badge {
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 20px;
+            font-weight: 700;
+        }
+
+        .badge-easy { background: rgba(0,184,148,0.2); color: var(--success); }
+        .badge-medium { background: rgba(253,203,110,0.2); color: var(--warning); }
+        .badge-hard { background: rgba(225,112,85,0.2); color: var(--danger); }
+
+        /* === BUTTONS === */
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            padding: 14px 32px;
+            border-radius: 14px;
+            font-family: 'Nunito', sans-serif;
+            font-size: 1rem;
+            font-weight: 800;
+            border: none;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary), #8B5CF6);
+            color: white;
+            box-shadow: 0 8px 25px rgba(108,92,231,0.3);
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 12px 35px rgba(108,92,231,0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.4;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: var(--card);
+            color: var(--text);
+            border: 2px solid rgba(255,255,255,0.1);
+        }
+
+        .btn-success {
+            background: linear-gradient(135deg, var(--success), #00CEC9);
+            color: white;
+            box-shadow: 0 8px 25px rgba(0,184,148,0.3);
+        }
+
+        /* === QUIZ SCREEN === */
+        .quiz-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .quiz-progress-info {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .quiz-counter {
+            font-weight: 800;
+            font-size: 0.95rem;
+        }
+
+        .quiz-timer {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            background: var(--card);
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 700;
+            font-size: 0.9rem;
+        }
+
+        .quiz-streak {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            font-weight: 800;
+            color: var(--warning);
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 25px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary), var(--secondary));
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        /* === QUESTION CARD === */
+        .question-card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 30px;
+            border: 1px solid rgba(255,255,255,0.05);
+            animation: slideUp 0.4s ease;
+        }
+
+        .question-type-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            margin-bottom: 15px;
+            background: rgba(108,92,231,0.2);
+            color: var(--primary-light);
+        }
+
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 700;
+            line-height: 1.6;
+            margin-bottom: 25px;
+        }
+
+        .question-image {
+            width: 100%;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            background: rgba(255,255,255,0.05);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 30px;
+            font-size: 3rem;
+        }
+
+        /* === OPTIONS === */
+        .options-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .option-btn {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 16px 20px;
+            border-radius: 14px;
+            background: rgba(255,255,255,0.03);
+            border: 2px solid rgba(255,255,255,0.08);
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: 'Nunito', sans-serif;
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--text);
+            text-align: left;
+            width: 100%;
+        }
+
+        .option-btn:hover:not(.disabled) {
+            border-color: var(--primary);
+            background: rgba(108,92,231,0.1);
+        }
+
+        .option-btn .option-letter {
+            width: 32px; height: 32px;
+            border-radius: 10px;
+            background: rgba(255,255,255,0.08);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            font-size: 0.85rem;
+            flex-shrink: 0;
+        }
+
+        .option-btn.correct {
+            border-color: var(--success);
+            background: rgba(0,184,148,0.15);
+        }
+
+        .option-btn.correct .option-letter {
+            background: var(--success);
+        }
+
+        .option-btn.wrong {
+            border-color: var(--danger);
+            background: rgba(225,112,85,0.15);
+            animation: shake 0.5s ease;
+        }
+
+        .option-btn.wrong .option-letter {
+            background: var(--danger);
+        }
+
+        .option-btn.disabled {
+            cursor: default;
+            opacity: 0.6;
+        }
+
+        .option-btn.disabled.correct {
+            opacity: 1;
+        }
+
+        /* === FEEDBACK === */
+        .feedback {
+            margin-top: 20px;
+            padding: 16px 20px;
+            border-radius: 14px;
+            font-weight: 600;
+            font-size: 0.9rem;
+            line-height: 1.5;
+            display: none;
+            animation: slideUp 0.3s ease;
+        }
+
+        .feedback.show { display: block; }
+
+        .feedback.correct {
+            background: rgba(0,184,148,0.1);
+            border: 1px solid rgba(0,184,148,0.2);
+            color: var(--success);
+        }
+
+        .feedback.wrong {
+            background: rgba(225,112,85,0.1);
+            border: 1px solid rgba(225,112,85,0.2);
+            color: var(--danger);
+        }
+
+        .next-btn {
+            margin-top: 15px;
+        }
+
+        /* === RESULTS SCREEN === */
+        .results-card {
+            background: var(--card);
+            border-radius: 24px;
+            padding: 35px;
+            text-align: center;
+            border: 1px solid rgba(255,255,255,0.05);
+            animation: slideUp 0.5s ease;
+        }
+
+        .results-emoji {
+            font-size: 4rem;
+            margin-bottom: 10px;
+            animation: pulse 2s infinite;
+        }
+
+        .results-title {
+            font-size: 1.6rem;
+            font-weight: 900;
+            margin-bottom: 5px;
+        }
+
+        .results-subtitle {
+            color: var(--text-muted);
+            font-size: 0.95rem;
+            margin-bottom: 25px;
+        }
+
+        /* === LEVEL CIRCLE === */
+        .level-display {
+            position: relative;
+            width: 180px;
+            height: 180px;
+            margin: 0 auto 25px;
+        }
+
+        .level-circle {
+            width: 100%;
+            height: 100%;
+            transform: rotate(-90deg);
+        }
+
+        .level-circle-bg {
+            fill: none;
+            stroke: rgba(255,255,255,0.05);
+            stroke-width: 10;
+        }
+
+        .level-circle-fill {
+            fill: none;
+            stroke-width: 10;
+            stroke-linecap: round;
+            transition: stroke-dashoffset 2s ease;
+        }
+
+        .level-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+        }
+
+        .level-number {
+            font-size: 2.5rem;
+            font-weight: 900;
+        }
+
+        .level-label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* === STATS GRID === */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 12px;
+            margin-bottom: 25px;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.03);
+            border-radius: 14px;
+            padding: 16px 10px;
+            text-align: center;
+        }
+
+        .stat-card .stat-value {
+            font-size: 1.4rem;
+            font-weight: 900;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.7rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin-top: 3px;
+        }
+
+        /* === SKILL BARS === */
+        .skills-section {
+            text-align: left;
+            margin-top: 20px;
+        }
+
+        .skills-section h3 {
+            font-size: 1rem;
+            font-weight: 800;
+            margin-bottom: 15px;
+        }
+
+        .skill-item {
+            margin-bottom: 14px;
+        }
+
+        .skill-header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 6px;
+        }
+
+        .skill-name {
+            font-size: 0.85rem;
+            font-weight: 700;
+        }
+
+        .skill-percent {
+            font-size: 0.85rem;
+            font-weight: 800;
+        }
+
+        .skill-bar {
+            height: 8px;
+            background: rgba(255,255,255,0.08);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .skill-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 1.5s ease;
+            width: 0;
+        }
+
+        /* === RECOMMENDATIONS === */
+        .recommendations {
+            margin-top: 25px;
+            text-align: left;
+        }
+
+        .recommendations h3 {
+            font-size: 1rem;
+            font-weight: 800;
+            margin-bottom: 12px;
+        }
+
+        .rec-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            padding: 12px;
+            background: rgba(255,255,255,0.03);
+            border-radius: 12px;
+            margin-bottom: 8px;
+            font-size: 0.85rem;
+            line-height: 1.5;
+        }
+
+        .rec-icon {
+            font-size: 1.2rem;
+            flex-shrink: 0;
+        }
+
+        /* === XP POPUP === */
+        .xp-popup {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: linear-gradient(135deg, var(--primary), var(--accent));
+            padding: 20px 40px;
+            border-radius: 20px;
+            font-size: 1.5rem;
+            font-weight: 900;
+            z-index: 100;
+            animation: xpPop 1.5s ease forwards;
+            pointer-events: none;
+        }
+
+        @keyframes xpPop {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            20% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            40% { transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; }
+            100% { opacity: 0; transform: translate(-50%, -70%) scale(1); }
+        }
+
+        /* === CONFETTI === */
+        .confetti-piece {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            z-index: 100;
+            animation: confetti-fall 3s ease forwards;
+            pointer-events: none;
+        }
+
+        /* === RESPONSIVE === */
+        @media (max-width: 600px) {
+            .container { padding: 12px; }
+            .hero h1 { font-size: 1.5rem; }
+            .subjects-grid { grid-template-columns: repeat(3, 1fr); }
+            .stats-grid { grid-template-columns: repeat(3, 1fr); }
+            .question-card { padding: 20px; }
+            .results-card { padding: 25px; }
+            .stat-badge { padding: 6px 10px; font-size: 0.75rem; }
+        }
+
+        /* === SCROLLBAR === */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg); }
+        ::-webkit-scrollbar-thumb { background: var(--primary); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="bg-animation">
+    <div class="orb"></div>
+    <div class="orb"></div>
+    <div class="orb"></div>
+</div>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <div class="logo">
+            <div class="logo-icon">🎓</div>
+            <span>StudyQuest</span>
+        </div>
+        <div class="user-stats">
+            <div class="stat-badge">
+                <span class="icon">🔥</span>
+                <span id="streakCount">3</span>
+            </div>
+            <div class="stat-badge">
+                <span class="icon">⭐</span>
+                <span id="xpDisplay">1,250</span> XP
+            </div>
+            <div>
+                <div class="xp-bar-container">
+                    <div class="xp-bar-fill" id="xpBar" style="width: 45%"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 1: TOPIC SELECTION -->
+    <div class="screen active" id="screen-select">
+        <div class="hero">
+            <h1>🎯 Узнай свой уровень</h1>
+            <p>Выбери предмет и тему — мы проведём быструю диагностику и покажем, что ты знаешь отлично, а что стоит повторить</p>
+        </div>
+
+        <div class="section-title">📚 Выбери предмет</div>
+        <div class="subjects-grid" id="subjectsGrid"></div>
+
+        <div class="topics-panel" id="topicsPanel" style="display:none">
+            <div class="section-title" style="margin-top:0">📝 Выбери тему</div>
+            <div id="topicsList"></div>
+        </div>
+
+        <button class="btn btn-primary" id="startBtn" disabled onclick="startQuiz()">
+            🚀 Начать диагностику
+        </button>
+    </div>
+
+    <!-- SCREEN 2: QUIZ -->
+    <div class="screen" id="screen-quiz">
+        <div class="quiz-header">
+            <div class="quiz-progress-info">
+                <span class="quiz-counter" id="quizCounter">1 / 10</span>
+                <span class="quiz-streak" id="quizStreak" style="display:none">
+                    🔥 <span id="quizStreakCount">0</span>
+                </span>
+            </div>
+            <div class="quiz-timer">
+                ⏱️ <span id="quizTimer">0:00</span>
+            </div>
+        </div>
+
+        <div class="progress-bar">
+            <div class="progress-fill" id="quizProgress" style="width: 0%"></div>
+        </div>
+
+        <div class="question-card" id="questionCard">
+            <div class="question-type-badge" id="questionType">Тест</div>
+            <div class="question-text" id="questionText"></div>
+            <div class="question-image" id="questionImage" style="display:none"></div>
+            <div class="options-list" id="optionsList"></div>
+            <div class="feedback" id="feedback"></div>
+            <button class="btn btn-primary next-btn" id="nextBtn" style="display:none" onclick="nextQuestion()">
+                Далее →
+            </button>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: RESULTS -->
+    <div class="screen" id="screen-results">
+        <div class="results-card">
+            <div class="results-emoji" id="resultsEmoji">🏆</div>
+            <div class="results-title" id="resultsTitle">Отличный результат!</div>
+            <div class="results-subtitle" id="resultsSubtitle">Ты хорошо разбираешься в этой теме</div>
+
+            <div class="level-display">
+                <svg class="level-circle" viewBox="0 0 180 180">
+                    <circle class="level-circle-bg" cx="90" cy="90" r="75"/>
+                    <circle class="level-circle-fill" id="levelCircle" cx="90" cy="90" r="75"
+                        stroke-dasharray="471" stroke-dashoffset="471"/>
+                </svg>
+                <div class="level-text">
+                    <div class="level-number" id="levelPercent">0%</div>
+                    <div class="level-label">уровень подготовки</div>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="statCorrect" style="color:var(--success)">0</div>
+                    <div class="stat-label">✅ Верных</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statTime" style="color:var(--warning)">0:00</div>
+                    <div class="stat-label">⏱️ Время</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="statXP" style="color:var(--primary)">+0</div>
+                    <div class="stat-label">⭐ XP</div>
+                </div>
+            </div>
+
+            <div class="skills-section" id="skillsSection">
+                <h3>📊 Разбор по подтемам</h3>
+                <div id="skillsList"></div>
+            </div>
+
+            <div class="recommendations" id="recommendations">
+                <h3>🤖 Рекомендации ИИ</h3>
+                <div id="recList"></div>
+            </div>
+
+            <button class="btn btn-success" onclick="restart()" style="margin-top:25px">
+                🔄 Пройти ещё раз
+            </button>
+            <button class="btn btn-secondary" onclick="goHome()">
+                🏠 Выбрать другую тему
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ========================
+// DATA: SUBJECTS & TOPICS
+// ========================
+const subjectsData = [
+    {
+        id: 'math', emoji: '📐', name: 'Математика',
+        topics: [
+            { id: 'fractions', name: 'Дроби и проценты', difficulty: 'medium', icon: '🔢', color: '#6C5CE7' },
+            { id: 'equations', name: 'Линейные уравнения', difficulty: 'easy', icon: '⚖️', color: '#00CEC9' },
+            { id: 'geometry', name: 'Площади фигур', difficulty: 'medium', icon: '📏', color: '#FD79A8' },
+            { id: 'algebra', name: 'Квадратные уравнения', difficulty: 'hard', icon: '🧮', color: '#E17055' }
+        ]
+    },
+    {
+        id: 'physics', emoji: '⚡', name: 'Физика',
+        topics: [
+            { id: 'motion', name: 'Законы Ньютона', difficulty: 'medium', icon: '🚀', color: '#6C5CE7' },
+            { id: 'energy', name: 'Энергия и работа', difficulty: 'medium', icon: '💡', color: '#FDCB6E' },
+            { id: 'electricity', name: 'Электричество', difficulty: 'hard', icon: '🔌', color: '#00CEC9' }
+        ]
+    },
+    {
+        id: 'chemistry', emoji: '🧪', name: 'Химия',
+        topics: [
+            { id: 'periodic', name: 'Таблица Менделеева', difficulty: 'easy', icon: '📋', color: '#00B894' },
+            { id: 'reactions', name: 'Типы реакций', difficulty: 'medium', icon: '💥', color: '#E17055' },
+            { id: 'solutions', name: 'Растворы', difficulty: 'medium', icon: '🧊', color: '#0984E3' }
+        ]
+    },
+    {
+        id: 'biology', emoji: '🧬', name: 'Биология',
+        topics: [
+            { id: 'cell', name: 'Строение клетки', difficulty: 'easy', icon: '🔬', color: '#00B894' },
+            { id: 'genetics', name: 'Основы генетики', difficulty: 'hard', icon: '🧬', color: '#6C5CE7' },
+            { id: 'ecology', name: 'Экосистемы', difficulty: 'easy', icon: '🌿', color: '#00CEC9' }
+        ]
+    },
+    {
+        id: 'history', emoji: '🏛️', name: 'История',
+        topics: [
+            { id: 'ancient', name: 'Древний мир', difficulty: 'easy', icon: '🏺', color: '#FDCB6E' },
+            { id: 'ww2', name: 'Вторая мировая', difficulty: 'medium', icon: '⚔️', color: '#E17055' },
+            { id: 'russia', name: 'История России', difficulty: 'hard', icon: '🏰', color: '#6C5CE7' }
+        ]
+    },
+    {
+        id: 'english', emoji: '🇬🇧', name: 'Английский',
+        topics: [
+            { id: 'grammar', name: 'Времена (Tenses)', difficulty: 'medium', icon: '📖', color: '#0984E3' },
+            { id: 'vocabulary', name: 'Базовая лексика', difficulty: 'easy', icon: '🗣️', color: '#00B894' },
+            { id: 'conditionals', name: 'Conditionals', difficulty: 'hard', icon: '🎯', color: '#6C5CE7' }
+        ]
+    }
+];
+
+// ========================
+// DATA: QUESTIONS DATABASE
+// ========================
+const questionsDB = {
+    // МАТЕМАТИКА: Дроби и проценты
+    fractions: [
+        {
+            type: 'Тест',
+            question: 'Чему равно 3/4 + 1/4?',
+            options: ['1', '4/8', '1/2', '2/4'],
+            correct: 0,
+            explanation: '3/4 + 1/4 = 4/4 = 1. При сложении дробей с одинаковым знаменателем складываем числители.',
+            skill: 'Сложение дробей'
+        },
+        {
+            type: 'Тест',
+            question: 'Сколько процентов составляет 25 от 200?',
+            options: ['10%', '12.5%', '25%', '50%'],
+            correct: 1,
+            explanation: '25/200 × 100 = 12.5%. Делим часть на целое и умножаем на 100.',
+            skill: 'Проценты'
+        },
+        {
+            type: 'Тест',
+            question: 'Какое число больше: 2/3 или 3/5?',
+            options: ['2/3', '3/5', 'Они равны', 'Нельзя сравнить'],
+            correct: 0,
+            explanation: '2/3 ≈ 0.667, а 3/5 = 0.6. Значит 2/3 больше.',
+            skill: 'Сравнение дробей'
+        },
+        {
+            type: 'Тест',
+            question: 'Товар стоил 800₽, скидка 15%. Какова новая цена?',
+            options: ['650₽', '680₽', '720₽', '760₽'],
+            correct: 1,
+            explanation: '800 × 0.15 = 120₽ скидка. 800 - 120 = 680₽.',
+            skill: 'Проценты'
+        },
+        {
+            type: 'Тест',
+            question: 'Сократи дробь 12/18 до несократимой.',
+            options: ['6/9', '4/6', '2/3', '3/4'],
+            correct: 2,
+            explanation: 'НОД(12,18) = 6. 12÷6 = 2, 18÷6 = 3. Ответ: 2/3.',
+            skill: 'Сокращение дробей'
+        },
+        {
+            type: 'Тест',
+            question: 'Вычисли: 2/5 × 3/4',
+            options: ['6/20', '5/9', '3/10', '8/15'],
+            correct: 2,
+            explanation: '2×3 = 6, 5×4 = 20. 6/20 = 3/10 после сокращения.',
+            skill: 'Умножение дробей'
+        },
+        {
+            type: 'Тест',
+            question: 'Цена выросла на 20%, а потом снизилась на 20%. Как изменилась цена?',
+            options: ['Не изменилась', 'Уменьшилась на 4%', 'Увеличилась на 4%', 'Уменьшилась на 2%'],
+            correct: 1,
+            explanation: '100 → 120 → 120×0.8 = 96. Итог: уменьшение на 4%.',
+            skill: 'Проценты'
+        },
+        {
+            type: 'Тест',
+            question: 'Представь 0.75 в виде обыкновенной дроби.',
+            options: ['7/5', '3/4', '75/10', '1/4'],
+            correct: 1,
+            explanation: '0.75 = 75/100 = 3/4 после сокращения на 25.',
+            skill: 'Десятичные дроби'
+        }
+    ],
+
+    // МАТЕМАТИКА: Линейные уравнения
+    equations: [
+        {
+            type: 'Тест',
+            question: 'Реши уравнение: 2x + 6 = 16',
+            options: ['x = 3', 'x = 5', 'x = 8', 'x = 10'],
+            correct: 1,
+            explanation: '2x = 16 - 6 = 10, x = 10/2 = 5.',
+            skill: 'Линейные уравнения'
+        },
+        {
+            type: 'Тест',
+            question: 'Реши: 3(x - 2) = 12',
+            options: ['x = 4', 'x = 6', 'x = 8', 'x = 2'],
+            correct: 1,
+            explanation: '3x - 6 = 12 → 3x = 18 → x = 6.',
+            skill: 'Раскрытие скобок'
+        },
+        {
+            type: 'Тест',
+            question: 'При каком x значение выражения 5x - 3 равно 2x + 9?',
+            options: ['x = 2', 'x = 3', 'x = 4', 'x = 6'],
+            correct: 2,
+            explanation: '5x - 3 = 2x + 9 → 3x = 12 → x = 4.',
+            skill: 'Линейные уравнения'
+        },
+        {
+            type: 'Тест',
+            question: 'Реши: -4x + 7 = -13',
+            options: ['x = 5', 'x = -5', 'x = 3', 'x = -3'],
+            correct: 0,
+            explanation: '-4x = -20 → x = 5.',
+            skill: 'Линейные уравнения'
+        },
+        {
+            type: 'Тест',
+            question: 'Сумма двух чисел равна 30, а одно из них в 2 раза больше другого. Найдите меньшее.',
+            options: ['5', '10', '15', '20'],
+            correct: 1,
+            explanation: 'x + 2x = 30 → 3x = 30 → x = 10.',
+            skill: 'Текстовые задачи'
+        },
+        {
+            type: 'Тест',
+            question: 'Реши: (x+1)/3 = 4',
+            options: ['x = 11', 'x = 13', 'x = 12', 'x = 10'],
+            correct: 0,
+            explanation: 'x + 1 = 12 → x = 11.',
+            skill: 'Линейные уравнения'
+        }
+    ],
+
+    // ФИЗИКА: Законы Ньютона
+    motion: [
+        {
+            type: 'Тест',
+            question: 'Какой закон Ньютона гласит: «Сила действия равна силе противодействия»?',
+            options: ['Первый закон', 'Второй закон', 'Третий закон', 'Закон всемирного тяготения'],
+            correct: 2,
+            explanation: 'Третий закон Ньютона: силы возникают парами, равны по модулю и противоположны по направлению.',
+            skill: 'Законы Ньютона'
+        },
+        {
+            type: 'Тест',
+            question: 'Какова формула второго закона Ньютона?',
+            options: ['F = m/a', 'F = m·a', 'F = m·v', 'F = m·g'],
+            correct: 1,
+            explanation: 'Второй закон: F = m·a (сила равна произведению массы на ускорение).',
+            skill: 'Законы Ньютона'
+        },
+        {
+            type: 'Тест',
+            question: 'Тело массой 5 кг движется с ускорением 3 м/с². Какова сила?',
+            options: ['8 Н', '15 Н', '1.67 Н', '0.6 Н'],
+            correct: 1,
+            explanation: 'F = m·a = 5 × 3 = 15 Н.',
+            skill: 'Расчёт силы'
+        },
+        {
+            type: 'Тест',
+            question: 'Первый закон Ньютона также называют законом...',
+            options: ['Тяготения', 'Инерции', 'Ускорения', 'Действия'],
+            correct: 1,
+            explanation: 'Первый закон — закон инерции: тело сохраняет состояние покоя или равномерного движения, если нет внешних сил.',
+            skill: 'Законы Ньютона'
+        },
+        {
+            type: 'Тест',
+            question: 'Какова единица измерения силы в СИ?',
+            options: ['Килограмм', 'Паскаль', 'Ньютон', 'Джоуль'],
+            correct: 2,
+            explanation: 'Единица силы — Ньютон (Н). 1 Н = 1 кг·м/с².',
+            skill: 'Единицы измерения'
+        },
+        {
+            type: 'Тест',
+            question: 'Автомобиль разгоняется от 0 до 20 м/с за 5 с. Каково ускорение?',
+            options: ['100 м/с²', '4 м/с²', '25 м/с²', '0.25 м/с²'],
+            correct: 1,
+            explanation: 'a = Δv/Δt = 20/5 = 4 м/с².',
+            skill: 'Кинематика'
+        }
+    ],
+
+    // ХИМИЯ: Таблица Менделеева
+    periodic: [
+        {
+            type: 'Тест',
+            question: 'Какой элемент обозначается символом Fe?',
+            options: ['Фтор', 'Железо', 'Франций', 'Фосфор'],
+            correct: 1,
+            explanation: 'Fe — Ferrum (Железо), атомный номер 26.',
+            skill: 'Символы элементов'
+        },
+        {
+            type: 'Тест',
+            question: 'Сколько элементов в периодической таблице (по состоянию на 2024)?',
+            options: ['100', '108', '118', '126'],
+            correct: 2,
+            explanation: 'На 2024 год в таблице 118 подтверждённых элементов.',
+            skill: 'Общие знания'
+        },
+        {
+            type: 'Тест',
+            question: 'К какой группе относится натрий (Na)?',
+            options: ['Галогены', 'Щелочные металлы', 'Благородные газы', 'Переходные металлы'],
+            correct: 1,
+            explanation: 'Натрий — щелочной металл (группа 1, IA).',
+            skill: 'Группы элементов'
+        },
+        {
+            type: 'Тест',
+            question: 'Какой элемент имеет атомный номер 6?',
+            options: ['Азот', 'Бор', 'Углерод', 'Кислород'],
+            correct: 2,
+            explanation: 'Атомный номер 6 — углерод (C).',
+            skill: 'Атомные номера'
+        },
+        {
+            type: 'Тест',
+            question: 'Элементы одной группы имеют одинаковое число...',
+            options: ['Протонов', 'Нейтронов', 'Электронов на внешнем уровне', 'Энергетических уровней'],
+            correct: 2,
+            explanation: 'Элементы одной группы имеют одинаковое число валентных (внешних) электронов.',
+            skill: 'Структура таблицы'
+        },
+        {
+            type: 'Тест',
+            question: 'Какой из этих элементов — благородный газ?',
+            options: ['Хлор', 'Аргон', 'Калий', 'Кальций'],
+            correct: 1,
+            explanation: 'Аргон (Ar) — благородный газ, группа 18 (VIII A).',
+            skill: 'Группы элементов'
+        }
+    ],
+
+    // БИОЛОГИЯ: Строение клетки
+    cell: [
+        {
+            type: 'Тест',
+            question: 'Какой органоид называется «энергетической станцией» клетки?',
+            options: ['Рибосома', 'Митохондрия', 'Лизосома', 'Аппарат Гольджи'],
+            correct: 1,
+            explanation: 'Митохондрии — «энергетические станции», в них происходит клеточное дыхание и синтез АТФ.',
+            skill: 'Органоиды'
+        },
+        {
+            type: 'Тест',
+            question: 'Чем растительная клетка отличается от животной?',
+            options: ['Наличием ядра', 'Наличием клеточной стенки', 'Наличием митохондрий', 'Наличием рибосом'],
+            correct: 1,
+            explanation: 'Растительная клетка имеет клеточную стенку из целлюлозы, хлоропласты и крупную вакуоль.',
+            skill: 'Типы клеток'
+        },
+        {
+            type: 'Тест',
+            question: 'Где хранится генетическая информация в клетке?',
+            options: ['В цитоплазме', 'В ядре', 'В рибосомах', 'В мембране'],
+            correct: 1,
+            explanation: 'Генетическая информация (ДНК) хранится в ядре клетки.',
+            skill: 'Структура клетки'
+        },
+        {
+            type: 'Тест',
+            question: 'Какой органоид отвечает за синтез белка?',
+            options: ['Митохондрия', 'Рибосома', 'Лизосома', 'Центриоль'],
+            correct: 1,
+            explanation: 'Рибосомы осуществляют трансляцию — синтез белка по матрице мРНК.',
+            skill: 'Органоиды'
+        },
+        {
+            type: 'Тест',
+            question: 'Клеточная мембрана выполняет функцию...',
+            options: ['Синтеза белка', 'Хранения ДНК', 'Избирательного транспорта', 'Фотосинтеза'],
+            correct: 2,
+            explanation: 'Мембрана обеспечивает избирательный транспорт веществ и защищает клетку.',
+            skill: 'Мембрана'
+        },
+        {
+            type: 'Тест',
+            question: 'Какой органоид есть ТОЛЬКО в растительных клетках?',
+            options: ['Митохондрия', 'Хлоропласт', 'Рибосома', 'Ядро'],
+            correct: 1,
+            explanation: 'Хлоропласты содержат хлорофилл и осуществляют фотосинтез.',
+            skill: 'Типы клеток'
+        }
+    ],
+
+    // АНГЛИЙСКИЙ: Времена
+    grammar: [
+        {
+            type: 'Тест',
+            question: 'She ___ to school every day.',
+            options: ['go', 'goes', 'going', 'gone'],
+            correct: 1,
+            explanation: 'Present Simple для регулярных действий. С he/she/it добавляем -s: goes.',
+            skill: 'Present Simple'
+        },
+        {
+            type: 'Тест',
+            question: 'They ___ football right now.',
+            options: ['play', 'plays', 'are playing', 'played'],
+            correct: 2,
+            explanation: 'Present Continuous для действий, происходящих прямо сейчас: are + V-ing.',
+            skill: 'Present Continuous'
+        },
+        {
+            type: 'Тест',
+            question: 'I ___ this film last week.',
+            options: ['watch', 'have watched', 'watched', 'was watching'],
+            correct: 2,
+            explanation: 'Past Simple для завершённых действий в прошлом. Last week — маркер Past Simple.',
+            skill: 'Past Simple'
+        },
+        {
+            type: 'Тест',
+            question: 'He ___ already ___ his homework.',
+            options: ['has / done', 'have / done', 'had / did', 'is / doing'],
+            correct: 0,
+            explanation: 'Present Perfect: has/have + V3. Already — маркер Present Perfect.',
+            skill: 'Present Perfect'
+        },
+        {
+            type: 'Тест',
+            question: 'Выберите правильное предложение:',
+            options: ['I have been knowing him for 5 years.', 'I have known him for 5 years.', 'I am knowing him for 5 years.', 'I know him since 5 years.'],
+            correct: 1,
+            explanation: 'Know — глагол состояния, не используется в Continuous. For + период времени → Present Perfect.',
+            skill: 'State verbs'
+        },
+        {
+            type: 'Тест',
+            question: 'By next year, I ___ school.',
+            options: ['will finish', 'will have finished', 'finish', 'am finishing'],
+            correct: 1,
+            explanation: 'Future Perfect: will have + V3 для действий, завершённых к определённому моменту в будущем.',
+            skill: 'Future Perfect'
+        }
+    ],
+
+    // ИСТОРИЯ: Древний мир
+    ancient: [
+        {
+            type: 'Тест',
+            question: 'В каком году произошло падение Западной Римской империи?',
+            options: ['395 год', '476 год', '500 год', '410 год'],
+            correct: 1,
+            explanation: 'В 476 году н.э. последний император Ромул Августул был отстранён от власти.',
+            skill: 'Хронология'
+        },
+        {
+            type: 'Тест',
+            question: 'Какое чудо света находилось в Александрии?',
+            options: ['Висячие сады', 'Храм Артемиды', 'Маяк', 'Колосс Родосский'],
+            correct: 2,
+            explanation: 'Александрийский (Фаросский) маяк — одно из 7 чудес света, высотой около 120 м.',
+            skill: 'Чудеса света'
+        },
+        {
+            type: 'Тест',
+            question: 'Кто был первым императором Рима?',
+            options: ['Юлий Цезарь', 'Август', 'Нерон', 'Калигула'],
+            correct: 1,
+            explanation: 'Август (Октавиан) стал первым императором в 27 году до н.э.',
+            skill: 'Римская империя'
+        },
+        {
+            type: 'Тест',
+            question: 'Демократия зародилась в...',
+            options: ['Риме', 'Спарте', 'Афинах', 'Персии'],
+            correct: 2,
+            explanation: 'Афинская демократия — древнейшая известная форма демократии, V век до н.э.',
+            skill: 'Древняя Греция'
+        },
+        {
+            type: 'Тест',
+            question: 'Как назывался свод законов Древнего Вавилона?',
+            options: ['Законы XII таблиц', 'Кодекс Хаммурапи', 'Салическая правда', 'Римское право'],
+            correct: 1,
+            explanation: 'Кодекс Хаммурапи — один из древнейших правовых памятников, около 1750 г. до н.э.',
+            skill: 'Месопотамия'
+        },
+        {
+            type: 'Тест',
+            question: 'Пирамиды Гизы были построены как...',
+            options: ['Храмы', 'Жилые дома', 'Гробницы фараонов', 'Обсерватории'],
+            correct: 2,
+            explanation: 'Великие пирамиды — гробницы фараонов Хеопса, Хефрена и Микерина.',
+            skill: 'Древний Египет'
+        }
+    ]
+};
+
+// Если для темы нет вопросов, генерируем заглушки
+function getQuestionsForTopic(topicId) {
+    if (questionsDB[topicId]) {
+        // Перемешиваем и берём максимум 8
+        const shuffled = [...questionsDB[topicId]].sort(() => Math.random() - 0.5);
+        return shuffled.slice(0, 8);
+    }
+    // Fallback
+    return generateFallbackQuestions(topicId);
+}
+
+function generateFallbackQuestions(topicId) {
+    const topic = getTopicById(topicId);
+    return [
+        {
+            type: 'Тест',
+            question: `Что изучает тема "${topic ? topic.name : topicId}"?`,
+            options: ['Основы и базовые понятия', 'Продвинутые методы', 'Практическое применение', 'Исторический контекст'],
+            correct: 0,
+            explanation: 'Это базовый вопрос для оценки начального уровня.',
+            skill: 'Базовые знания'
+        },
+        {
+            type: 'Тест',
+            question: `Какой ключевой термин связан с темой "${topic ? topic.name : topicId}"?`,
+            options: ['Фундаментальный принцип', 'Второстепенный аспект', 'Сопутствующее явление', 'Практический навык'],
+            correct: 0,
+            explanation: 'Каждая тема имеет свои ключевые термины и понятия.',
+            skill: 'Терминология'
+        }
+    ];
+}
+
+function getTopicById(id) {
+    for (const s of subjectsData) {
+        const t = s.topics.find(t => t.id === id);
+        if (t) return t;
+    }
+    return null;
+}
+
+// ========================
+// STATE
+// ========================
+let state = {
+    selectedSubject: null,
+    selectedTopic: null,
+    questions: [],
+    currentQuestion: 0,
+    correctAnswers: 0,
+    streak: 0,
+    maxStreak: 0,
+    xpEarned: 0,
+    startTime: null,
+    answered: false,
+    skillResults: {}
+};
+
+// ========================
+// INIT
+// ========================
+function init() {
+    renderSubjects();
+}
+
+function renderSubjects() {
+    const grid = document.getElementById('subjectsGrid');
+    grid.innerHTML = subjectsData.map(s => `
+        <div class="subject-card" data-id="${s.id}" onclick="selectSubject('${s.id}')">
+            <span class="emoji">${s.emoji}</span>
+            <div class="name">${s.name}</div>
+        </div>
+    `).join('');
+}
+
+function selectSubject(id) {
+    state.selectedSubject = id;
+    state.selectedTopic = null;
+
+    document.querySelectorAll('.subject-card').forEach(c => c.classList.remove('selected'));
+    document.querySelector(`.subject-card[data-id="${id}"]`).classList.add('selected');
+
+    const subject = subjectsData.find(s => s.id === id);
+    const panel = document.getElementById('topicsPanel');
+    panel.style.display = 'block';
+
+    document.getElementById('topicsList').innerHTML = subject.topics.map(t => `
+        <div class="topic-item" data-id="${t.id}" onclick="selectTopic('${t.id}')">
+            <div class="topic-info">
+                <div class="topic-icon" style="background:${t.color}22; color:${t.color}">${t.icon}</div>
+                <div>
+                    <div class="topic-name">${t.name}</div>
+                    <div class="topic-difficulty">${getDifficultyLabel(t.difficulty)}</div>
+                </div>
+            </div>
+            <span class="topic-badge badge-${t.difficulty}">${getDifficultyLabel(t.difficulty)}</span>
+        </div>
+    `).join('');
+
+    updateStartButton();
+}
+
+function selectTopic(id) {
+    state.selectedTopic = id;
+    document.querySelectorAll('.topic-item').forEach(c => c.classList.remove('selected'));
+    document.querySelector(`.topic-item[data-id="${id}"]`).classList.add('selected');
+    updateStartButton();
+}
+
+function getDifficultyLabel(d) {
+    return { easy: '🟢 Легко', medium: '🟡 Средне', hard: '🔴 Сложно' }[d] || d;
+}
+
+function updateStartButton() {
+    document.getElementById('startBtn').disabled = !state.selectedTopic;
+}
+
+// ========================
+// QUIZ
+// ========================
+function startQuiz() {
+    if (!state.selectedTopic) return;
+
+    state.questions = getQuestionsForTopic(state.selectedTopic);
+    state.currentQuestion = 0;
+    state.correctAnswers = 0;
+    state.streak = 0;
+    state.maxStreak = 0;
+    state.xpEarned = 0;
+    state.startTime = Date.now();
+    state.answered = false;
+    state.skillResults = {};
+
+    showScreen('screen-quiz');
+    renderQuestion();
+    startTimer();
+}
+
+function renderQuestion() {
+    const q = state.questions[state.currentQuestion];
+    state.answered = false;
+
+    document.getElementById('quizCounter').textContent =
+        `${state.currentQuestion + 1} / ${state.questions.length}`;
+    document.getElementById('quizProgress').style.width =
+        `${(state.currentQuestion / state.questions.length) * 100}%`;
+
+    if (state.streak >= 2) {
+        document.getElementById('quizStreak').style.display = 'flex';
+        document.getElementById('quizStreakCount').textContent = state.streak;
+    } else {
+        document.getElementById('quizStreak').style.display = 'none';
+    }
+
+    document.getElementById('questionType').textContent = q.type;
+    document.getElementById('questionText').textContent = q.question;
+    document.getElementById('questionImage').style.display = 'none';
+
+    const letters = ['A', 'B', 'C', 'D'];
+    document.getElementById('optionsList').innerHTML = q.options.map((opt, i) => `
+        <button class="option-btn" onclick="selectAnswer(${i})" data-index="${i}">
+            <span class="option-letter">${letters[i]}</span>
+            <span>${opt}</span>
+        </button>
+    `).join('');
+
+    document.getElementById('feedback').className = 'feedback';
+    document.getElementById('feedback').textContent = '';
+    document.getElementById('nextBtn').style.display = 'none';
+
+    // Re-animate card
+    const card = document.getElementById('questionCard');
+    card.style.animation = 'none';
+    card.offsetHeight; // trigger reflow
+    card.style.animation = 'slideUp 0.4s ease';
+}
+
+function selectAnswer(index) {
+    if (state.answered) return;
+    state.answered = true;
+
+    const q = state.questions[state.currentQuestion];
+    const isCorrect = index === q.correct;
+
+    // Track skill
+    if (!state.skillResults[q.skill]) {
+        state.skillResults[q.skill] = { correct: 0, total: 0 };
+    }
+    state.skillResults[q.skill].total++;
+    if (isCorrect) state.skillResults[q.skill].correct++;
+
+    // Update streak
+    if (isCorrect) {
+        state.correctAnswers++;
+        state.streak++;
+        if (state.streak > state.maxStreak) state.maxStreak = state.streak;
+    } else {
+        state.streak = 0;
+    }
+
+    // Highlight options
+    document.querySelectorAll('.option-btn').forEach(btn => {
+        btn.classList.add('disabled');
+        const btnIndex = parseInt(btn.dataset.index);
+        if (btnIndex === q.correct) btn.classList.add('correct');
+        if (btnIndex === index && !isCorrect) btn.classList.add('wrong');
+    });
+
+    // Show feedback
+    const fb = document.getElementById('feedback');
+    fb.className = `feedback show ${isCorrect ? 'correct' : 'wrong'}`;
+    fb.innerHTML = `${isCorrect ? '✅' : '❌'} ${q.explanation}`;
+
+    // Show streak popup
+    if (isCorrect && state.streak >= 3) {
+        showXPPopup(`🔥 Серия ×${state.streak}!`);
+    }
+
+    document.getElementById('nextBtn').style.display = 'block';
+    document.getElementById('nextBtn').textContent =
+        state.currentQuestion < state.questions.length - 1 ? 'Далее →' : '🏆 Результаты';
+}
+
+function nextQuestion() {
+    state.currentQuestion++;
+    if (state.currentQuestion >= state.questions.length) {
+        showResults();
+    } else {
+        renderQuestion();
+    }
+}
+
+// ========================
+// TIMER
+// ========================
+let timerInterval;
+function startTimer() {
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+        const min = Math.floor(elapsed / 60);
+        const sec = elapsed % 60;
+        document.getElementById('quizTimer').textContent =
+            `${min}:${sec.toString().padStart(2, '0')}`;
+    }, 1000);
+}
+
+// ========================
+// RESULTS
+// ========================
+function showResults() {
+    clearInterval(timerInterval);
+
+    const total = state.questions.length;
+    const correct = state.correctAnswers;
+    const percent = Math.round((correct / total) * 100);
+    const elapsed = Math.floor((Date.now() - state.startTime) / 1000);
+
+    // Calculate XP
+    const baseXP = correct * 25;
+    const streakBonus = state.maxStreak * 10;
+    const timeBonus = elapsed < 60 ? 50 : elapsed < 120 ? 25 : 0;
+    state.xpEarned = baseXP + streakBonus + timeBonus;
+
+    // Update global XP
+    updateGlobalXP(state.xpEarned);
+
+    showScreen('screen-results');
+
+    // Emoji & title based on performance
+    let emoji, title, subtitle;
+    if (percent >= 90) {
+        emoji = '🏆'; title = 'Великолепно!'; subtitle = 'Ты отлично знаешь эту тему!';
+        createConfetti();
+    } else if (percent >= 70) {
+        emoji = '🌟'; title = 'Хороший результат!'; subtitle = 'Есть небольшие пробелы, но в целом отлично!';
+    } else if (percent >= 50) {
+        emoji = '💪'; title = 'Неплохо!'; subtitle = 'Нужно поработать над некоторыми темами.';
+    } else {
+        emoji = '📚'; title = 'Есть над чем поработать'; subtitle = 'Не расстраивайся — начни с повторения основ!';
+    }
+
+    document.getElementById('resultsEmoji').textContent = emoji;
+    document.getElementById('resultsTitle').textContent = title;
+    document.getElementById('resultsSubtitle').textContent = subtitle;
+
+    // Animate circle
+    setTimeout(() => {
+        const circle = document.getElementById('levelCircle');
+        const circumference = 471;
+        const offset = circumference - (percent / 100) * circumference;
+        const color = percent >= 70 ? 'var(--success)' : percent >= 50 ? 'var(--warning)' : 'var(--danger)';
+        circle.style.stroke = color;
+        circle.style.strokeDashoffset = offset;
+    }, 300);
+
+    // Animate percent number
+    animateNumber('levelPercent', 0, percent, 1500, '%');
+
+    // Stats
+    document.getElementById('statCorrect').textContent = `${correct}/${total}`;
+    const min = Math.floor(elapsed / 60);
+    const sec = elapsed % 60;
+    document.getElementById('statTime').textContent = `${min}:${sec.toString().padStart(2, '0')}`;
+    document.getElementById('statXP').textContent = `+${state.xpEarned}`;
+
+    // Skills breakdown
+    const skillsList = document.getElementById('skillsList');
+    skillsList.innerHTML = '';
+    for (const [skill, data] of Object.entries(state.skillResults)) {
+        const skillPercent = Math.round((data.correct / data.total) * 100);
+        const color = skillPercent >= 70 ? 'var(--success)' : skillPercent >= 50 ? 'var(--warning)' : 'var(--danger)';
+        skillsList.innerHTML += `
+            <div class="skill-item">
+                <div class="skill-header">
+                    <span class="skill-name">${skill}</span>
+                    <span class="skill-percent" style="color:${color}">${skillPercent}%</span>
+                </div>
+                <div class="skill-bar">
+                    <div class="skill-bar-fill" style="background:${color}" data-width="${skillPercent}%"></div>
+                </div>
+            </div>
+        `;
+    }
+
+    // Animate skill bars
+    setTimeout(() => {
+        document.querySelectorAll('.skill-bar-fill').forEach(bar => {
+            bar.style.width = bar.dataset.width;
+        });
+    }, 500);
+
+    // Recommendations
+    const recList = document.getElementById('recList');
+    recList.innerHTML = generateRecommendations(percent);
+}
+
+function generateRecommendations(percent) {
+    const recs = [];
+
+    if (percent >= 90) {
+        recs.push({ icon: '🚀', text: 'Ты отлично знаешь тему! Попробуй перейти к более сложным темам или пройди диагностику по смежному разделу.' });
+        recs.push({ icon: '🔄', text: 'Для закрепления повтори материал через 3 дня (интервальное повторение).' });
+    } else if (percent >= 70) {
+        recs.push({ icon: '📖', text: 'Повтори подтемы, где были ошибки. Обрати внимание на объяснения после каждого вопроса.' });
+        recs.push({ icon: '🎯', text: 'Рекомендуем пройти 2-3 повторных теста через день для закрепления.' });
+    } else if (percent >= 50) {
+        recs.push({ icon: '📝', text: 'Начни с изучения теории по подтемам, где допущены ошибки. Наш ИИ подберёт персональные задания.' });
+        recs.push({ icon: '🔄', text: 'Пройди тест повторно через 1-2 дня. Интервальное повторение поможет запомнить материал.' });
+    } else {
+        recs.push({ icon: '📚', text: 'Рекомендуем начать с основ: изучи теорию по этой теме, затем попробуй снова.' });
+        recs.push({ icon: '🤖', text: 'ИИ-адаптация подберёт более простые вопросы для постепенного прогресса.' });
+        recs.push({ icon: '💡', text: 'Не сдавайся! Каждый тест делает тебя сильнее. Попробуй пройти через день.' });
+    }
+
+    return recs.map(r => `
+        <div class="rec-item">
+            <span class="rec-icon">${r.icon}</span>
+            <span>${r.text}</span>
+        </div>
+    `).join('');
+}
+
+// ========================
+// ANIMATIONS & EFFECTS
+// ========================
+function animateNumber(elementId, from, to, duration, suffix = '') {
+    const el = document.getElementById(elementId);
+    const start = Date.now();
+    const tick = () => {
+        const elapsed = Date.now() - start;
+        const progress = Math.min(elapsed / duration, 1);
+        const eased = 1 - Math.pow(1 - progress, 3);
+        const current = Math.round(from + (to - from) * eased);
+        el.textContent = current + suffix;
+        if (progress < 1) requestAnimationFrame(tick);
+    };
+    tick();
+}
+
+function showXPPopup(text) {
+    const popup = document.createElement('div');
+    popup.className = 'xp-popup';
+    popup.textContent = text;
+    document.body.appendChild(popup);
+    setTimeout(() => popup.remove(), 1600);
+}
+
+function createConfetti() {
+    const colors = ['#6C5CE7', '#00CEC9', '#FD79A8', '#FDCB6E', '#00B894', '#E17055'];
+    for (let i = 0; i < 50; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.background = colors[Math.floor(Math.random() * colors.length)];
+        piece.style.animationDuration = (2 + Math.random() * 2) + 's';
+        piece.style.animationDelay = Math.random() * 1 + 's';
+        piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        piece.style.width = (6 + Math.random() * 8) + 'px';
+        piece.style.height = (6 + Math.random() * 8) + 'px';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 5000);
+    }
+}
+
+function updateGlobalXP(amount) {
+    const currentXP = parseInt(document.getElementById('xpDisplay').textContent.replace(',', ''));
+    const newXP = currentXP + amount;
+    document.getElementById('xpDisplay').textContent = newXP.toLocaleString();
+
+    // Update XP bar
+    const newPercent = Math.min(100, ((newXP % 2000) / 2000) * 100);
+    document.getElementById('xpBar').style.width = newPercent + '%';
+}
+
+// ========================
+// NAVIGATION
+// ========================
+function showScreen(id) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function restart() {
+    startQuiz();
+}
+
+function goHome() {
+    // Reset selection
+    state.selectedSubject = null;
+    state.selectedTopic = null;
+    document.querySelectorAll('.subject-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('topicsPanel').style.display = 'none';
+    document.getElementById('startBtn').disabled = true;
+    showScreen('screen-select');
+}
+
+// ========================
+// START
+// ========================
+init();
+</script>
+</body>
+</html>
